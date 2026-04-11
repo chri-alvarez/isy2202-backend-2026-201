@@ -3,6 +3,13 @@ package com.duoc.backend;
 import java.util.List;
 import java.util.Optional;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,16 +24,23 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/recipes")
+@Tag(name = "Recetas", description = "CRUD de recetas")
 public class RecipeController {
 
     @Autowired
     private RecipeRepository recipeRepository;
 
+    @Operation(summary = "Listar todas las recetas", security = {})
     @GetMapping
     public Iterable<Recipe> getAllRecipes() {
         return recipeRepository.findAll();
     }
 
+    @Operation(summary = "Obtener receta por ID", security = {},
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Receta encontrada"),
+                    @ApiResponse(responseCode = "404", description = "Receta no encontrada", content = @Content)
+            })
     @GetMapping("/{id}")
     public ResponseEntity<Recipe> getRecipeById(@PathVariable("id") Long id) {
         Optional<Recipe> recipe = recipeRepository.findById(id);
@@ -34,6 +48,7 @@ public class RecipeController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    @Operation(summary = "Buscar recetas con filtros", security = {})
     @GetMapping("/search")
     public Iterable<Recipe> searchRecipes(
             @RequestParam(required = false) String name,
@@ -76,6 +91,8 @@ public class RecipeController {
         return results;
     }
 
+    @Operation(summary = "Crear receta",
+            responses = @ApiResponse(responseCode = "201", description = "Receta creada"))
     @PostMapping
     public ResponseEntity<Recipe> createRecipe(@RequestBody Recipe recipe) {
         if (recipe.getId() != null) {
@@ -86,6 +103,11 @@ public class RecipeController {
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
+    @Operation(summary = "Eliminar receta",
+            responses = {
+                    @ApiResponse(responseCode = "204", description = "Eliminada", content = @Content),
+                    @ApiResponse(responseCode = "404", description = "No encontrada", content = @Content)
+            })
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteRecipe(@PathVariable("id") Long id) {
         if (!recipeRepository.existsById(id)) {
